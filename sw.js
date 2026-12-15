@@ -1,4 +1,4 @@
-var VERSION = 'doctor-app-v3';
+var VERSION = 'doctor-app-v4';
 var PRECACHE = [
   './',
   './index.html',

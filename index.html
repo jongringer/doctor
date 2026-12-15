@@ -391,9 +391,35 @@ textarea.memo:focus{border-color:var(--purple-ink)}
   .modal{max-height:85dvh;border-radius:20px;padding:18px}
 }
 
+
+/* API 키 잠금 게이트 */
+#auth-gate{position:fixed;inset:0;z-index:9999;background:rgba(244,247,248,.97);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:20px}
+html.dark #auth-gate{background:rgba(15,23,42,.97)}
+#auth-gate.hidden{display:none}
+.gate-box{width:100%;max-width:420px;background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:26px 22px;box-shadow:0 20px 50px rgba(0,0,0,.12);text-align:center}
+.gate-icon{width:56px;height:56px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(135deg,#0D9488,#065F46);display:flex;align-items:center;justify-content:center;color:#fff}
+.gate-box h2{margin:0 0 8px;font-size:20px;font-weight:800}
+.gate-box p{margin:0 0 18px;font-size:14px;color:var(--sub);line-height:1.55}
+.gate-box input{width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);font-size:15px;margin-bottom:10px}
+.gate-box .gate-err{color:#DC2626;font-size:13px;font-weight:700;min-height:18px;margin-bottom:10px}
+.gate-box .gate-btn{width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#0F766E,#0D9488);color:#fff;font-size:15.5px;font-weight:800;cursor:pointer}
+.gate-box .gate-btn:disabled{opacity:.6;cursor:wait}
+
 </style>
 </head>
 <body>
+
+<div id="auth-gate" class="hidden" role="dialog" aria-modal="true" aria-label="API 키 인증">
+  <div class="gate-box">
+    <div class="gate-icon"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect x="9.2" y="2.5" width="5.6" height="19" rx="1.2" fill="#FFFFFF"/><rect x="2.5" y="9.2" width="19" height="5.6" rx="1.2" fill="#FFFFFF"/></svg></div>
+    <h2>Dr. Ringer 의료 진단 보조</h2>
+    <p>전달받으신 <b>Gemini API 키</b>를 입력해야 입장할 수 있습니다.<br>입력한 키는 이 기기 브라우저에만 안전하게 저장됩니다.</p>
+    <input id="gate-key-input" type="password" placeholder="API 키 입력 (AQ... 또는 AIza...)" autocomplete="off">
+    <div class="gate-err" id="gate-err"></div>
+    <button class="gate-btn" id="gate-submit" type="button">확인 및 입장</button>
+  </div>
+</div>
+
 
 <header class="topbar">
   <div class="topbar-in">
@@ -1743,6 +1769,53 @@ document.addEventListener('DOMContentLoaded', function(){
   var savedTheme=sget(KEYS.theme);
   applyTheme(savedTheme ? savedTheme==='dark' : false);
   updateApiUI();
+
+  function checkAuthGate(){
+    var g = $('auth-gate');
+    if(!g) return;
+    if(state.apiKey && state.apiKey.trim()){
+      g.classList.add('hidden');
+    } else {
+      g.classList.remove('hidden');
+    }
+  }
+  checkAuthGate();
+  var gBtn = $('gate-submit'), gInp = $('gate-key-input'), gErr = $('gate-err');
+  if(gBtn && gInp){
+    function tryUnlock(){
+      var val = (gInp.value || '').trim();
+      if(!val || val.length < 15){
+        gErr.textContent = '올바른 Gemini API 키를 입력해 주세요.';
+        return;
+      }
+      gErr.textContent = '';
+      gBtn.disabled = true;
+      gBtn.textContent = '키 확인 중...';
+      var testModel = state.model || 'gemini-3.5-flash-lite';
+      fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(testModel) + ':generateContent?key=' + encodeURIComponent(val), {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({contents:[{parts:[{text:'ok'}]}], generationConfig:{maxOutputTokens:4}})
+      }).then(function(r){
+        if(!r.ok && r.status !== 429 && r.status !== 503){
+          throw new Error('유효하지 않은 API 키입니다 (' + r.status + ')');
+        }
+        state.apiKey = val;
+        try{ localStorage.setItem(KEYS.apiKey, val); }catch(e){}
+        updateApiUI();
+        checkAuthGate();
+        toast('인증되었습니다! 환영합니다.');
+      }).catch(function(err){
+        gErr.textContent = err.message || 'API 키 확인에 실패했습니다. 네트워크 또는 키를 확인해 주세요.';
+      }).finally(function(){
+        gBtn.disabled = false;
+        gBtn.textContent = '확인 및 입장';
+      });
+    }
+    gBtn.addEventListener('click', tryUnlock);
+    gInp.addEventListener('keydown', function(e){ if(e.key === 'Enter') tryUnlock(); });
+  }
+
   refreshPatientDatalists();
   try{
     var active=JSON.parse(sget(KEYS.active,'null'));
