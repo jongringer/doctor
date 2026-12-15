@@ -403,7 +403,6 @@ textarea.memo:focus{border-color:var(--purple-ink)}
       <span class="sub">임상 의사결정 보조</span>
     </div>
     <button class="pill blue" id="btn-install" type="button"><span class="lbl">앱 설치</span></button>
-    <button class="pill" id="btn-copy-api" type="button" title="제미나이 API 키 복사"><span class="lbl">API 복사</span></button>
     <button class="pill" id="btn-samples" type="button"></button>
     <button class="pill" id="btn-history" type="button"></button>
     <button class="pill" id="btn-new" type="button"></button>
@@ -1725,31 +1724,6 @@ document.addEventListener('DOMContentLoaded', function(){
         alert('[바탕화면 전용 앱 설치 안내]\n\n1. 브라우저 주소창 오른쪽의 [앱 설치] 아이콘(모니터+화살표)을 누르거나,\n2. 우측 상단 메뉴(⋮ 또는 ⋯) → [앱] → [이 사이트를 앱으로 설치]를 선택하세요.\n\n녹색 병원 십자가(+) 아이콘으로 바탕화면에 바로 설치됩니다!');
       }
     });
-  }
-  var cb = $('btn-copy-api');
-  if(cb){
-    cb.innerHTML = ic('copy') + '<span class="lbl">API 복사</span>';
-    cb.addEventListener('click', function(){
-      var key = (state && state.apiKey && state.apiKey.trim()) ? state.apiKey.trim() : ''; if(!key){ toast('공개 저장소 보안상 키가 비어 있습니다. [API 키 설정]에서 입력해 주세요.'); return; }
-      if(navigator.clipboard && navigator.clipboard.writeText){
-        navigator.clipboard.writeText(key).then(function(){
-          toast('API 키가 복사되었습니다!');
-        }).catch(function(){
-          fallbackCopy(key);
-        });
-      } else {
-        fallbackCopy(key);
-      }
-    });
-  }
-  function fallbackCopy(val){
-    var ta = document.createElement('textarea');
-    ta.value = val;
-    ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try{ document.execCommand('copy'); toast('API 키가 복사되었습니다!'); }
-    catch(e){ prompt('아래 API 키를 복사하세요:', val); }
-    document.body.removeChild(ta);
   }
 
   $('btn-samples').innerHTML=ic('folder')+'<span class="lbl">샘플 케이스</span>';
