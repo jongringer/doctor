@@ -858,7 +858,7 @@ function md(text){
 }
 
 /* ================= Gemini API ================= */
-var FALLBACK_MODELS=['gemini-3.8-flash','gemini-4-hydrogen','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-4-neon','gemini-4-carbon','gemini-3.1-pro-preview'];
+var FALLBACK_MODELS=['gemini-4-hydrogen','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash'];
 function friendlyError(err,model){
   var m=(err&&err.message)||String(err||'알 수 없는 오류');
   if(/NO_API_KEY/.test(m)) return 'API 키가 없습니다. 오른쪽 위 [API 키 설정]에서 새로 생성한 Gemini API 키를 입력해 주세요.';
@@ -898,7 +898,7 @@ function callGemini(opts){
   function attempt(){
     var model=models[idx];
     return callGeminiOnce(opts,model).then(function(text){
-      if(idx>0){ state.model=model; sset(KEYS.model,model); if(typeof updateApiUI==='function') updateApiUI(); if(typeof toast==='function') toast('선택 모델이 혼잡/제한되어 '+model+' 모델로 자동 전환해 실행했습니다.'); }
+      if(idx>0){ if(typeof toast==='function') toast('선택 모델 일시 혼잡으로 이번 요청만 '+model+' 모델로 우회 실행했습니다.'); }
       return text;
     }).catch(function(err){
       lastErr=err;
