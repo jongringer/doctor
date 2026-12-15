@@ -407,6 +407,7 @@ html.dark #auth-gate{background:rgba(15,23,42,.97)}
 
 #btn-theme{background:rgba(251,191,36,.14);border-color:rgba(245,158,11,.35)}
 html.dark #btn-theme{background:rgba(251,191,36,.18);border-color:rgba(251,191,36,.4)}
+.btn-primary.done{background:linear-gradient(135deg,#0284C7,#2563EB)!important;border-color:#0284C7!important;color:#fff!important;box-shadow:0 4px 14px rgba(37,99,235,.28)}
 </style>
 </head>
 <body>
@@ -1536,6 +1537,7 @@ function runAnalysis(){
   var btn=$('btn-analyze');
   var analysisOk=false;
   btn.disabled=true;
+  btn.classList.remove('done');
   btn.innerHTML='<div class="spinner sm"></div>임상분석중';
   setPipeline(true,'1단계 : 환자 차트 구조화 및 정제 요약 생성 중…','1 / 3',32);
   apiSummary(text).then(function(summary){
@@ -1555,6 +1557,7 @@ function runAnalysis(){
   }).then(function(){
     state.loading=false;
     btn.disabled=false;
+    btn.classList.toggle('done', analysisOk);
     btn.innerHTML=analysisOk ? (ic('check')+'임상분석완료') : (ic('sparkles')+'임상분석시작');
     setTimeout(function(){ setPipeline(false); },700);
   });
@@ -1769,7 +1772,7 @@ document.addEventListener('DOMContentLoaded', function(){
   $('btn-export').innerHTML=ic('clip')+'<span class="lbl">리포트 복사</span>';
   $('ocr-label').innerHTML=ic('scan')+'EMR OCR';
   $('btn-attach').innerHTML=ic('folder')+'환자 파일 첨부';
-  $('btn-analyze').innerHTML=ic('sparkles')+'임상분석시작';
+  $('btn-analyze').classList.remove('done'); $('btn-analyze').innerHTML=ic('sparkles')+'임상분석시작';
   $('btn-save').innerHTML=ic('bookmark')+'저장';
   $('btn-copy-summary').innerHTML=ic('copy')+'복사';
   $('btn-send').innerHTML=ic('send');
