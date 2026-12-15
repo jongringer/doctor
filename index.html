@@ -967,15 +967,22 @@ var SCHEMA = { type:'OBJECT', properties:{
     }, required:['goodFoods','avoidFoods','habits'] }
 }, required:['추정 진단 (DDx)','병태생리 / 원인','주요 질문 및 신체 검진','권장 검사 (Work-up)','치료 계획','예후','환자의 질문에 대한 답변','근거 자료 (Evidence Hub)','보험 및 급여 정보','처방 약물','일반의약품 (OTC)','수술/시술 판단','환자 최종 안내','환자 체크리스트','lifestyle'] };
 
+function getAttachmentImageParts(){
+  return (state.attachments || []).filter(function(a){ return a.kind==='image' && a.base64; }).slice(0,4).map(function(a){
+    return { inlineData: { mimeType: a.mimeType || 'image/jpeg', data: a.base64 } };
+  });
+}
 function apiSummary(info){
+  var imgParts = getAttachmentImageParts();
   return callGemini({ parts:[{ text:
     'You are Dr. Ringer, an elite AI clinical decision support system. Refine the user-provided patient information into a professional medical summary.\n'+
     'Rules: 1. Write in Korean; English ONLY for specific medical terms. 2. Concise bullet style using \'- \'. 3. Bold key signs/symptoms/time (**text**). '+
-    '4. If the input includes attachment-extracted text (첨부파일), integrate it with the symptom history and note key findings from attachments. Use ONLY these headers: ### 주호소, ### 현병력, ### 과거력, ### 복용약, ### 알레르기, ### 환자의 주요 질문. 5. Spaces around colons (항목명 : 내용).\n\nPatient information:\n---\n'+info+'\n---' }]});
+    '4. If the input includes attachment-extracted text (첨부파일), integrate it with the symptom history and note key findings from attachments. 5. If medical images (X-ray, CT, MRI, ECG, lab sheet, etc.) are attached, inspect the images directly and describe key radiological/clinical findings under ### 영상·첨부 정밀 소견. Use ONLY these headers: ### 주호소, ### 현병력, ### 과거력, ### 복용약, ### 알레르기, ### 영상·첨부 정밀 소견, ### 환자의 주요 질문. 6. Spaces around colons (항목명 : 내용).\n\nPatient information:\n---\n'+info+'\n---' }].concat(imgParts)});
 }
 function apiInsights(summary){
+  var imgParts = getAttachmentImageParts();
   return callGemini({ mime:'application/json', schema:SCHEMA, parts:[{ text:
-    'You are Dr. Ringer, an elite AI clinical decision support system for licensed physicians. Based on the AI Refined Summary (which integrates symptom history and any attachment contents), generate a comprehensive clinical analysis in this order: diagnosis (DDx) -> prescription -> surgery/procedure decision -> final patient guidance. Single valid JSON object adhering strictly to the schema. DDx probabilities realistic, ordered highest to lowest. Never state a confirmed diagnosis. For 처방 약물: list drugs sold in Korean pharmacies, preferring Korean generic products; give ingredient, generic product example, dose, usage, and estimated price with unit (per tablet or 30 days) based on Korean NHIS reimbursement prices; mark every unverified price as 추정 in both price and priceNote. For 일반의약품 (OTC): list over-the-counter medicines sold in Korean pharmacies without a prescription that can relieve the patient symptoms, with representative Korean OTC brand names, target symptoms, usage, estimated retail price (marked 추정), and cautions; if self-medication is unsafe due to an emergency red flag (e.g. suspected ACS), return an empty array []. For 수술/시술 판단: state clearly if surgery is not needed (수술 불필요/경과관찰). For 환자 최종 안내 and 체크리스트: plain Korean a patient can follow. For lifestyle: disease-specific good foods, foods to avoid, and habit/behavior cautions in Korean.\n\n---AI REFINED SUMMARY---\n'+summary+'\n---' }]})
+    'You are Dr. Ringer, an elite AI clinical decision support system for licensed physicians. Based on the AI Refined Summary (which integrates symptom history and any attachment contents), generate a comprehensive clinical analysis in this order: diagnosis (DDx) -> prescription -> surgery/procedure decision -> final patient guidance. Single valid JSON object adhering strictly to the schema. DDx probabilities realistic, ordered highest to lowest. Never state a confirmed diagnosis. For 처방 약물: list drugs sold in Korean pharmacies, preferring Korean generic products; give ingredient, generic product example, dose, usage, and estimated price with unit (per tablet or 30 days) based on Korean NHIS reimbursement prices; mark every unverified price as 추정 in both price and priceNote. For 일반의약품 (OTC): list over-the-counter medicines sold in Korean pharmacies without a prescription that can relieve the patient symptoms, with representative Korean OTC brand names, target symptoms, usage, estimated retail price (marked 추정), and cautions; if self-medication is unsafe due to an emergency red flag (e.g. suspected ACS), return an empty array []. For 수술/시술 판단: state clearly if surgery is not needed (수술 불필요/경과관찰). For 환자 최종 안내 and 체크리스트: plain Korean a patient can follow. For lifestyle: disease-specific good foods, foods to avoid, and habit/behavior cautions in Korean. If medical images (X-ray, CT, MRI, ECG, lab) are attached, correlate the visual findings directly with your differential diagnosis, workup, and treatment plan.\n\n---AI REFINED SUMMARY---\n'+summary+'\n---' }].concat(imgParts)})
     .then(function(raw){ return JSON.parse(raw.trim()); });
 }
 function apiQuestions(summary, history){
@@ -1428,13 +1435,19 @@ function addFiles(fileList){
         done(t.slice(0,20000), t.trim()?'텍스트 추출 완료 — 분석 입력에 합쳐집니다':'빈 문서 — 파일 정보만 반영', t.trim()?'st-ok':'st-warn');
       }).catch(function(e){ done('','텍스트 추출 불가 — 파일 정보만 반영 ('+e.message+')','st-no'); });
     } else if(info.kind==='image'){
-      if(!state.apiKey.trim()){
-        done('','OCR 대기 — Gemini API 키 연결 시 텍스트 추출, 현재는 파일 정보만 반영','st-warn');
-      } else {
-        readAsBase64(file).then(function(b64){ return apiOcr(b64, file.type); })
-          .then(function(t){ done(t.trim(),'이미지 OCR 추출 완료 — 분석 입력에 합쳐집니다','st-ok'); })
-          .catch(function(e){ done('','이미지 OCR 추출 불가 — 파일 정보만 반영 ('+e.message+')','st-no'); });
-      }
+      readAsBase64(file).then(function(b64){
+        entry.base64 = b64;
+        entry.mimeType = file.type || 'image/jpeg';
+        if(!state.apiKey.trim()){
+          done('','원본 이미지 준비 완료 — API 키 연결 후 임상분석 시 영상 정밀 판독','st-ok');
+          return;
+        }
+        return apiOcr(b64, entry.mimeType).then(function(t){
+          done((t||'').trim(),'원본 이미지 + 텍스트 준비 완료 — 임상분석 시 영상 소견 정밀 판독','st-ok');
+        }).catch(function(){
+          done('','원본 이미지 준비 완료 — 임상분석 시 영상 소견 정밀 판독','st-ok');
+        });
+      }).catch(function(e){ done('','이미지 읽기 실패 ('+e.message+')','st-no'); });
     } else if(info.kind==='pdf'){
       extractPdfText(file).then(function(t){
         done(t.slice(0,30000), t?'PDF 텍스트 추출 완료 — 분석 입력에 합쳐집니다':'PDF에서 텍스트를 찾지 못함(스캔본 가능) — 파일 정보만 반영', t?'st-ok':'st-warn');
