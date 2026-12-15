@@ -663,7 +663,7 @@ html.dark #btn-theme{background:rgba(251,191,36,.18);border-color:rgba(251,191,3
       <h3>저장된 환자 분석 기록</h3>
       <button class="icon-btn" type="button" data-close="modal-history" aria-label="닫기"></button>
     </div>
-    <div class="field" style="margin-bottom:10px"><input id="history-search" type="text" placeholder="환자 ID, 이름, 진단명으로 검색…" style="width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--input);padding:9px 12px;font-size:14.5px;outline:none"></div>
+    <div class="field" style="margin-bottom:10px"><input id="history-search" type="text" placeholder="본인의 환자 ID 또는 이름을 정확히 입력…" style="width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--input);padding:9px 12px;font-size:14.5px;outline:none"></div>
     <div id="history-list"></div>
   </div>
 </div>
@@ -1044,8 +1044,7 @@ function updateApiUI(){
   else { btn.className='pill waiting'; $('api-label').textContent='API 키 설정'; }
 }
 function renderHistoryBtn(){
-  $('btn-history').innerHTML = ic('archive')+'<span class="lbl">저장 기록</span>'+
-    (state.saved.length ? '<span class="count">'+state.saved.length+'</span>' : '');
+  $('btn-history').innerHTML = ic('archive')+'<span class="lbl">저장 기록</span>';
 }
 function setPipeline(show, text, step, pct){
   $('pipeline').classList.toggle('hidden', !show);
@@ -1280,14 +1279,8 @@ function renderSamples(){
 }
 function refreshPatientDatalists(){
   var idList=$('patient-id-list'), nameList=$('patient-name-list');
-  if(!idList || !nameList) return;
-  var ids={}, names={};
-  state.saved.forEach(function(c){
-    if(c.patientId) ids[c.patientId]=1;
-    if(c.patientName) names[c.patientName]=1;
-  });
-  idList.innerHTML = Object.keys(ids).map(function(v){ return '<option value="'+esc(v)+'">'; }).join('');
-  nameList.innerHTML = Object.keys(names).map(function(v){ return '<option value="'+esc(v)+'">'; }).join('');
+  if(idList) idList.innerHTML = '';
+  if(nameList) nameList.innerHTML = '';
 }
 function findMatchingCases(pid, pname){
   var qid=(pid||'').trim().toLowerCase(), qnm=(pname||'').trim().toLowerCase();
@@ -1333,12 +1326,17 @@ function updatePatientMatchBanner(){
 function renderHistory(){
   var list=$('history-list');
   var q=($('history-search') ? $('history-search').value.trim().toLowerCase() : '');
-  var items = !q ? state.saved : state.saved.filter(function(item){
-    var hay=[item.patientId||'', item.patientName||'', item.title||'', item.topDx||''].join(' ').toLowerCase();
-    return hay.indexOf(q)>-1;
+  if(!q){
+    list.innerHTML='<div class="empty"><div class="big-ic c-purple">'+ic('archive')+'</div><p>개인정보 보호를 위해 전체 목록은 노출되지 않습니다.<br><b>본인의 환자 ID 또는 이름</b>을 정확히 입력해 조회하세요.</p></div>';
+    return;
+  }
+  var items = state.saved.filter(function(item){
+    var cid=(item.patientId||'').trim().toLowerCase();
+    var cnm=(item.patientName||'').trim().toLowerCase();
+    return (cid && cid===q) || (cnm && cnm===q);
   });
   if(!items.length){
-    list.innerHTML='<div class="empty"><div class="big-ic c-purple">'+ic('archive')+'</div><p>'+(state.saved.length?'검색어와 일치하는 환자 기록이 없습니다.':'저장된 환자 분석 기록이 없습니다.<br>분석을 실행하면 자동으로 저장됩니다.')+'</p></div>';
+    list.innerHTML='<div class="empty"><div class="big-ic c-purple">'+ic('archive')+'</div><p>입력하신 ID 또는 이름과 정확히 일치하는 기록이 없습니다.</p></div>';
     return;
   }
   list.innerHTML = items.map(function(item){
