@@ -1543,6 +1543,7 @@ function runAnalysis(){
     setPipeline(true,'2단계 : 감별 진단(DDx) 및 9대 임상 인사이트 추론 중…','2 / 3',70);
     return Promise.all([apiInsights(summary), apiQuestions(summary)]);
   }).then(function(results){
+    analysisOk=true;
     state.insights=results[0]; state.suggestions=results[1];
     setPipeline(true,'3단계 : 임상 리포트 구성 완료','3 / 3',100);
     renderInsights(); renderQA();
