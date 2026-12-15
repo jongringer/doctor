@@ -1751,10 +1751,7 @@ document.addEventListener('DOMContentLoaded', function(){
     catch(e){ prompt('아래 API 키를 복사하세요:', val); }
     document.body.removeChild(ta);
   }
-    } else {
-      toast('브라우저 주소창 오른쪽의 [설치] 또는 [앱으로 설치] 아이콘을 누르시면 됩니다.');
-    }
-  });
+
   $('btn-samples').innerHTML=ic('folder')+'<span class="lbl">샘플 케이스</span>';
   renderHistoryBtn();
   $('btn-new').innerHTML=ic('newdoc')+'<span class="lbl">새 환자</span>';
