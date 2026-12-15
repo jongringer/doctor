@@ -408,6 +408,8 @@ html.dark #auth-gate{background:rgba(15,23,42,.97)}
 #btn-theme{background:rgba(251,191,36,.14);border-color:rgba(245,158,11,.35)}
 html.dark #btn-theme{background:rgba(251,191,36,.18);border-color:rgba(251,191,36,.4)}
 .btn-primary.done{background:linear-gradient(135deg,#0284C7,#2563EB)!important;border-color:#0284C7!important;color:#fff!important;box-shadow:0 4px 14px rgba(37,99,235,.28)}
+.model-tag{display:inline-block;margin-left:3px;padding:2px 8px;border-radius:999px;background:#DBEAFE;color:#1D4ED8;font-weight:800;font-size:12px;border:1px solid rgba(29,78,216,.2)}
+html.dark .model-tag{background:rgba(59,130,246,.22);color:#93C5FD;border-color:rgba(147,197,253,.3)}
 </style>
 </head>
 <body>
@@ -1047,7 +1049,7 @@ function switchStep(n){
 function switchTab(tab){ switchStep(1); }
 function updateApiUI(){
   var btn=$('btn-api');
-  if(state.apiKey.trim()){ btn.className='pill connected'; $('api-label').textContent='Gemini 키 저장됨 · '+state.model; }
+  if(state.apiKey.trim()){ btn.className='pill connected'; $('api-label').innerHTML='Gemini 키 저장됨 · <span class="model-tag">'+esc(state.model)+'</span>'; }
   else { btn.className='pill waiting'; $('api-label').textContent='API 키 설정'; }
 }
 function renderHistoryBtn(){
