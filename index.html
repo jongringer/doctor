@@ -400,7 +400,7 @@ html.dark #auth-gate{background:rgba(15,23,42,.97)}
 .gate-icon{width:56px;height:56px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(135deg,#0D9488,#065F46);display:flex;align-items:center;justify-content:center;color:#fff}
 .gate-box h2{margin:0 0 8px;font-size:20px;font-weight:800}
 .gate-box p{margin:0 0 18px;font-size:14px;color:var(--sub);line-height:1.55}
-.gate-box input{width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);font-size:15px;margin-bottom:10px}
+.gate-box input,.gate-box select{width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);font-size:14.5px;margin-bottom:10px}
 .gate-box .gate-err{color:#DC2626;font-size:13px;font-weight:700;min-height:18px;margin-bottom:10px}
 .gate-box .gate-btn{width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#0F766E,#0D9488);color:#fff;font-size:15.5px;font-weight:800;cursor:pointer}
 .gate-box .gate-btn:disabled{opacity:.6;cursor:wait}
@@ -415,6 +415,14 @@ html.dark #auth-gate{background:rgba(15,23,42,.97)}
     <h2>Dr. Ringer 의료 진단 보조</h2>
     <p>전달받으신 <b>Gemini API 키</b>를 입력해야 입장할 수 있습니다.<br>입력한 키는 이 기기 브라우저에만 안전하게 저장됩니다.</p>
     <input id="gate-key-input" type="password" placeholder="API 키 입력 (AQ... 또는 AIza...)" autocomplete="off">
+    <select id="gate-model-select" aria-label="추론 모델 선택">
+      <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (가장 빠름 · 0.6초 · 권장)</option>
+      <option value="gemini-4-hydrogen">gemini-4-hydrogen (최신 균형 · 2.2초 · 무료 가능)</option>
+      <option value="gemini-3.8-flash">gemini-3.8-flash (고정밀 · 다소 느림)</option>
+      <option value="gemini-3.6-flash">gemini-3.6-flash (백업 모델)</option>
+      <option value="gemini-4-carbon">gemini-4-carbon (플래그십 · 유료 API)</option>
+      <option value="gemini-4-neon">gemini-4-neon (최신 · 유료 API)</option>
+    </select>
     <div class="gate-err" id="gate-err"></div>
     <button class="gate-btn" id="gate-submit" type="button">확인 및 입장</button>
   </div>
@@ -1780,7 +1788,8 @@ document.addEventListener('DOMContentLoaded', function(){
     }
   }
   checkAuthGate();
-  var gBtn = $('gate-submit'), gInp = $('gate-key-input'), gErr = $('gate-err');
+  var gBtn = $('gate-submit'), gInp = $('gate-key-input'), gMod = $('gate-model-select'), gErr = $('gate-err');
+  if(gMod && state.model){ gMod.value = state.model; }
   if(gBtn && gInp){
     function tryUnlock(){
       var val = (gInp.value || '').trim();
@@ -1791,7 +1800,7 @@ document.addEventListener('DOMContentLoaded', function(){
       gErr.textContent = '';
       gBtn.disabled = true;
       gBtn.textContent = '키 확인 중...';
-      var testModel = state.model || 'gemini-3.5-flash-lite';
+      var testModel = (gMod && gMod.value) ? gMod.value : (state.model || 'gemini-3.5-flash-lite');
       fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(testModel) + ':generateContent?key=' + encodeURIComponent(val), {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -1801,7 +1810,9 @@ document.addEventListener('DOMContentLoaded', function(){
           throw new Error('유효하지 않은 API 키입니다 (' + r.status + ')');
         }
         state.apiKey = val;
-        try{ localStorage.setItem(KEYS.apiKey, val); }catch(e){}
+        state.model = testModel;
+        try{ localStorage.setItem(KEYS.apiKey, val); localStorage.setItem(KEYS.model, testModel); }catch(e){}
+        if($('model-select')) $('model-select').value = testModel;
         updateApiUI();
         checkAuthGate();
         toast('인증되었습니다! 환영합니다.');
