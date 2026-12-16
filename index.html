@@ -406,7 +406,7 @@ html.dark .model-tag{background:rgba(59,130,246,.22);color:#93C5FD;border-color:
 @property --diag-a{syntax:"<angle>";initial-value:0deg;inherits:false}
 @keyframes diagSpin{to{--diag-a:360deg}}
 .btn-analyze.diag-running{background:linear-gradient(#facc15,#eab308) padding-box,conic-gradient(from var(--diag-a),#f59e0b,#fff7cc,#f59e0b,#92400e,#f59e0b) border-box!important;border:3px solid transparent!important;color:#713f12!important;animation:diagSpin 1.6s linear infinite;opacity:1!important}
-.btn-analyze.diag-done,.btn-analyze.done{background:linear-gradient(#16a34a,#15803d)!important;color:#fff!important}
+.btn-analyze.diag-done,.btn-analyze.done{background:linear-gradient(#bfdbfe,#93c5fd)!important;color:#1e3a8a!important}
 </style><style>
 html.dark{--bg:#0B2027;--card:#12303A;--ink:#ECFDF5;--sub:#A7D8D0;--line:#1E4A54;--green:#0F4C46;--green-ink:#5EEAD4;--yellow:#4A3410;--yellow-ink:#FDE68A;--purple:#34265C;--purple-ink:#DDD6FE;--pink:#4C1D3A;--pink-ink:#FBCFE8;--blue:#123A5C;--blue-ink:#93C5FD}
 html.dark body{background:linear-gradient(160deg,#082F36,#0B2027 45%,#102A3A)}
@@ -1636,7 +1636,7 @@ function runAnalysis(){
     state.loading=false;
     btn.disabled=false;
     btn.classList.remove('diag-running'); btn.classList.toggle('done', analysisOk); btn.classList.toggle('diag-done', analysisOk);
-    btn.innerHTML=analysisOk ? (ic('check')+'진단 완료') : (ic('sparkles')+'임상분석시작');
+    btn.innerHTML=analysisOk ? (ic('check')+'AI 진단 완료') : (ic('sparkles')+'임상분석시작');
     setTimeout(function(){ setPipeline(false); },700);
   });
 }
