@@ -500,7 +500,6 @@ html.dark .model-tag{background:rgba(59,130,246,.22);color:#93C5FD;border-color:
             </div>
           </div>
           <div class="attach-strip hidden" id="attach-strip"></div>
-          <label style="display:flex;align-items:center;gap:8px;margin:10px 2px;font-weight:700;font-size:14px;cursor:pointer"><input type="checkbox" id="important-case" style="width:18px;height:18px"> 중요 케이스 — 고정밀 3.8-flash로 분석 (무료 하루 20건)</label>
           <div class="action-row">
             <button class="btn-analyze" id="btn-analyze" type="button"></button>
             <button class="btn-save" id="btn-save" type="button"></button>
@@ -992,8 +991,7 @@ function getAttachmentImageParts(){
 }
 function apiAnalyzeAll(info){
   var imgParts = getAttachmentImageParts();
-  var imp=document.getElementById('important-case');
-  return callGemini({ model:(imp&&imp.checked)?'gemini-3.8-flash':undefined, mime:'application/json', schema:SCHEMA, parts:[{ text:
+  return callGemini({ model:'gemini-3.8-flash', mime:'application/json', schema:SCHEMA, parts:[{ text:
     'You are Dr. Ringer, an elite AI clinical decision support system for licensed physicians. Analyze the patient information (and any attached medical images) and produce a SINGLE valid JSON object adhering strictly to the schema.\n'+
     'Include:\n'+
     '1) 정제 요약: Korean medical summary using headers ### 주호소, ### 현병력, ### 과거력, ### 복용약, ### 알레르기, ### 영상·첨부 정밀 소견, ### 환자의 주요 질문.\n'+
@@ -1016,7 +1014,7 @@ function apiAnswer(summary, history, q){
     '---PATIENT SUMMARY---\n'+summary+'\n\n---CONVERSATION HISTORY---\n'+hb+'\n\n---DOCTOR\'S QUESTION---\n'+q }]});
 }
 function apiOcr(base64, mime){
-  return callGemini({ model:'gemini-3.8-flash', parts:[
+  return callGemini({ model:'gemini-3.5-flash-lite', parts:[
     { inlineData:{ mimeType:mime, data:base64 } },
     { text:'이 이미지에서 의료 관련 텍스트(차트, 검사결과, 처방전 등)를 모두 추출하여 깔끔한 일반 텍스트로 제공해주세요. 추가 해석이나 설명은 제외하고 텍스트만 추출하세요.' }
   ]});
