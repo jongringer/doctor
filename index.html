@@ -145,31 +145,6 @@
       <!-- LEFT COLUMN: Patient Intake & Medical File Upload -->
       <section class="lg:col-span-5 space-y-4 no-print">
 
-        <!-- Quick Sample Cases -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4">
-          <div class="flex items-center justify-between mb-2.5">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <i data-lucide="flask-conical" class="w-3.5 h-3.5 text-teal-600"></i>
-              빠른 임상 예시 불러오기
-            </h2>
-            <button id="btn-reset-form" type="button" class="text-xs text-slate-400 hover:text-slate-600 font-medium transition">입력 초기화</button>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" data-sample="lumbar" class="sample-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-teal-400 hover:bg-teal-50/50 transition group">
-              <div class="text-xs font-semibold text-slate-800 group-hover:text-teal-700">허리·다리 저림</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">요추 MRI 참고</div>
-            </button>
-            <button type="button" data-sample="gastric" class="sample-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-teal-400 hover:bg-teal-50/50 transition group">
-              <div class="text-xs font-semibold text-slate-800 group-hover:text-teal-700">속쓰림·상복부통</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">위내시경 PDF</div>
-            </button>
-            <button type="button" data-sample="migraine" class="sample-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-teal-400 hover:bg-teal-50/50 transition group">
-              <div class="text-xs font-semibold text-slate-800 group-hover:text-teal-700">편두통·어지럼증</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">뇌 CT 참고</div>
-            </button>
-          </div>
-        </div>
-
         <!-- Symptom & Patient Intake Card -->
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
           <div class="flex items-center justify-between">
@@ -186,7 +161,7 @@
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <div>
               <label for="patient-age" class="block text-xs font-medium text-slate-600 mb-1">연령</label>
-              <input id="patient-age" type="number" min="0" max="120" value="44" placeholder="예: 44" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
+              <input id="patient-age" type="number" min="0" max="120" value="57" placeholder="예: 57" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
             </div>
             <div>
               <label for="patient-sex" class="block text-xs font-medium text-slate-600 mb-1">성별</label>
@@ -200,8 +175,8 @@
               <label for="symptom-duration" class="block text-xs font-medium text-slate-600 mb-1">지속 기간</label>
               <select id="symptom-duration" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
                 <option value="24시간 이내">24시간 이내</option>
-                <option value="2~3일">2~3일</option>
-                <option value="1~2주" selected>1~2주</option>
+                <option value="2~3일" selected>2~3일</option>
+                <option value="1~2주">1~2주</option>
                 <option value="1개월 이상">1개월 이상</option>
                 <option value="만성 (3개월+)">만성 (3개월+)</option>
               </select>
