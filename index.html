@@ -396,6 +396,8 @@ html.dark #btn-theme{background:rgba(251,191,36,.18);border-color:rgba(251,191,3
 .btn-primary.done{background:linear-gradient(135deg,#0284C7,#2563EB)!important;border-color:#0284C7!important;color:#fff!important;box-shadow:0 4px 14px rgba(37,99,235,.28)}
 .model-tag{display:inline-block;margin-left:3px;padding:2px 8px;border-radius:999px;background:#DBEAFE;color:#1D4ED8;font-weight:800;font-size:12px;border:1px solid rgba(29,78,216,.2)}
 html.dark .model-tag{background:rgba(59,130,246,.22);color:#93C5FD;border-color:rgba(147,197,253,.3)}
+.drug-table td.drug-ingredient{font-size:12.5px;font-weight:500;color:var(--sub);line-height:1.45}.drug-table td.drug-product{font-size:17px;font-weight:900;line-height:1.4}
+.drug-table td.drug-dose{white-space:nowrap;word-break:keep-all;font-size:13.5px}
 </style>
 <style>
 @keyframes apiDotBlink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,.55)}50%{opacity:.35;box-shadow:0 0 0 6px rgba(16,185,129,0)}}
@@ -420,17 +422,12 @@ html.dark .pill.connected{background:#0F4C46;color:#5EEAD4}
 
 <header class="topbar">
   <div class="topbar-in">
-    <a class="pill" id="btn-back-office" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px" aria-label="피클 비서실로 돌아가기">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-      <span class="lbl">비서실</span>
-    </a>
     <div class="brand">
       <span class="brand-badge" id="brand-ic"></span>
       <h1>Dr. Ringer의 의료 진단 보조</h1>
       <span class="sub">임상 의사결정 보조</span>
     </div>
     <button class="pill blue" id="btn-install" type="button"><span class="lbl">앱 설치</span></button>
-    <button class="pill" id="btn-samples" type="button"></button>
     <button class="pill" id="btn-history" type="button"></button>
     <button class="pill" id="btn-new" type="button"></button>
     <button class="pill" id="btn-export" type="button"></button>
@@ -1168,9 +1165,9 @@ function drugTableHtml(drugs){
     return '<div class="stage-note c-yellow">처방 약물 표가 아직 없습니다. 분석을 다시 실행하면 한국 제네릭 약물과 예상 약가가 표로 제시됩니다.</div>';
   var rows = drugs.map(function(d){
     return '<tr>'+
-      '<td data-label="성분명">'+esc(d.ingredient)+'</td>'+
-      '<td data-label="제품명 (한국 제네릭 예시)">'+esc(d.product)+'</td>'+
-      '<td data-label="함량/용량">'+esc(d.dose)+'</td>'+
+      '<td class="drug-ingredient" data-label="성분명">'+esc(d.ingredient)+'</td>'+
+      '<td class="drug-product" data-label="제품명 (한국 제네릭 예시)">'+esc(d.product)+'</td>'+
+      '<td class="drug-dose" data-label="함량/용량">'+esc(d.dose)+'</td>'+
       '<td data-label="복용법">'+esc(d.usage)+'</td>'+
       '<td data-label="예상 약가"><strong>'+esc(d.price)+'</strong><br><span style="color:var(--sub);font-size:13px">'+esc(d.priceNote)+'</span></td>'+
       '</tr>';
@@ -1189,8 +1186,8 @@ function otcTableHtml(otcs){
     return head + '<div class="stage-note c-pink"><strong>일반약 자가 복용 주의</strong> — 현재 증상은 응급 감별이 필요하거나 일반의약품으로 대체하기 어려워, 자가 투약 전 의료진 진료를 우선 권장합니다.</div>';
   var rows = otcs.map(function(o){
     return '<tr>'+
-      '<td data-label="성분명">'+esc(o.ingredient)+'</td>'+
-      '<td data-label="일반약 제품명">'+esc(o.product)+'</td>'+
+      '<td class="drug-ingredient" data-label="성분명">'+esc(o.ingredient)+'</td>'+
+      '<td class="drug-product" data-label="일반약 제품명">'+esc(o.product)+'</td>'+
       '<td data-label="대상 증상">'+esc(o.targetSymptom)+'</td>'+
       '<td data-label="복용법·주의">'+esc(o.usage)+'<br><span style="color:var(--pink-ink);font-size:12.5px;font-weight:600">주의: '+esc(o.caution)+'</span></td>'+
       '<td data-label="예상 약국 가격"><strong>'+esc(o.price)+'</strong></td>'+
@@ -1860,7 +1857,6 @@ document.addEventListener('DOMContentLoaded', function(){
     });
   }
 
-  $('btn-samples').innerHTML=ic('folder')+'<span class="lbl">샘플 케이스</span>';
   renderHistoryBtn();
   $('btn-new').innerHTML=ic('newdoc')+'<span class="lbl">새 환자</span>';
   $('btn-export').innerHTML=ic('clip')+'<span class="lbl">리포트 복사</span>';
@@ -1924,7 +1920,6 @@ document.addEventListener('DOMContentLoaded', function(){
   if($('history-search')) $('history-search').addEventListener('input', renderHistory);
   switchTab('intake');
 
-  $('btn-samples').addEventListener('click',function(){ openModal('modal-samples'); });
   $('btn-history').addEventListener('click',function(){ openModal('modal-history'); });
   $('btn-new').addEventListener('click',resetPatient);
   $('btn-export').addEventListener('click',exportReport);
