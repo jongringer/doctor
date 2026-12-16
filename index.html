@@ -111,9 +111,9 @@
 
         <!-- API Settings Button -->
         <button id="btn-open-settings" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition shadow-2xs" title="Gemini API 설정">
-          <span id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span><style>@keyframes apiDotBlink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,.55)}50%{opacity:.35;box-shadow:0 0 0 6px rgba(16,185,129,0)}}.api-dot-on{background:#10b981!important;animation:apiDotBlink 1.1s ease-in-out infinite}.api-dot-off{background:#94a3b8!important;animation:none}</style>
+          <span id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span><style>@keyframes apiDotBlink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,.55)}50%{opacity:.35;box-shadow:0 0 0 6px rgba(16,185,129,0)}}.api-dot-on{background:#10b981!important;animation:apiDotBlink 2.2s ease-in-out infinite}.api-dot-off{background:#94a3b8!important;animation:none}.api-dot-quota{background:#ef4444!important;animation:none}</style>
           <i data-lucide="key-round" class="w-4 h-4 text-slate-500"></i>
-          <span class="hidden sm:inline">API 설정</span>
+          <span id="api-status-label" class="hidden sm:inline">API 설정</span>
         </button>
 
         <!-- Install / Download App Button -->
@@ -845,15 +845,16 @@
       label.className = `text-xs font-bold px-2 py-0.5 rounded-full ${cls}`;
     }
 
+    function markApiQuota(err){ var m=String((err&&err.message)||err||''); if(/429|RESOURCE_EXHAUSTED|quota/i.test(m)){ var d=document.getElementById('api-status-dot'); if(d) d.className='w-2.5 h-2.5 rounded-full api-dot-quota'; var l=document.getElementById('api-status-label'); if(l) l.textContent='API 한도 초과'; } }
     function updateApiStatusUI() {
       const dot = document.getElementById('api-status-dot');
       const badge = document.getElementById('mode-badge');
       if (state.apiKey) {
-        dot.className = 'w-2.5 h-2.5 rounded-full api-dot-on';
+        dot.className = 'w-2.5 h-2.5 rounded-full api-dot-on'; var lb=document.getElementById('api-status-label'); if(lb) lb.textContent='API 동작중';
         badge.textContent = `실제 Gemini API 연동 (${state.model})`;
         badge.className = 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-300/70 text-[11px] font-semibold text-emerald-800 shrink-0';
       } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full api-dot-off';
+        dot.className = 'w-2.5 h-2.5 rounded-full api-dot-off'; var lb2=document.getElementById('api-status-label'); if(lb2) lb2.textContent='API 설정';
         badge.textContent = '시뮬레이션 데모 모드 (API 키 미설정)';
         badge.className = 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/80 border border-amber-300/60 text-[11px] font-medium text-amber-800 shrink-0';
       }
@@ -884,7 +885,7 @@
         link.rel = 'manifest';
         link.href = url;
         document.head.appendChild(link);
-      } catch (e) {
+      } catch (e) { markApiQuota(e);
         // Ignore in restricted iframe
       }
     }
@@ -1379,7 +1380,7 @@
         loadingPanel.classList.add('hidden');
         reportContainer.classList.remove('hidden');
         showToast(report.isDemo ? '시뮬레이션 진단 리포트가 생성되었습니다.' : 'Gemini AI 정밀 진단이 완료되었습니다.');
-      } catch (err) {
+      } catch (err) { markApiQuota(err);
         loadingPanel.classList.add('hidden');
         reportContainer.classList.remove('hidden');
         showToast(`API 호출 실패: ${err.message} (시뮬레이션 모드로 대체 분석합니다)`);
@@ -1437,7 +1438,7 @@
             sel.value = savedModel;
           }
         }
-      } catch (e) {}
+      } catch (e) { markApiQuota(e);}
 
       registerDynamicManifest();
       updateApiStatusUI();
@@ -1446,7 +1447,7 @@
       // Model Selector
       document.getElementById('model-select').addEventListener('change', (e) => {
         state.model = e.target.value;
-        try { localStorage.setItem('doctor_gemini_model', state.model); } catch (err) {}
+        try { localStorage.setItem('doctor_gemini_model', state.model); } catch (err) { markApiQuota(err);}
         updateApiStatusUI();
         showToast(`모델이 ${state.model}(으)로 변경되었습니다.`);
       });
@@ -1564,7 +1565,7 @@
         try {
           await navigator.clipboard.writeText(text);
           showToast('의사에게 보여줄 진료 요약 메모가 복사되었습니다.');
-        } catch (err) {
+        } catch (err) { markApiQuota(err);
           const ta = document.createElement('textarea');
           ta.value = text;
           document.body.appendChild(ta);
@@ -1593,7 +1594,7 @@
         try {
           const reply = await callGeminiFollowup(q);
           state.chatHistory[state.chatHistory.length - 1] = { role: 'assistant', text: reply };
-        } catch (err) {
+        } catch (err) { markApiQuota(err);
           state.chatHistory[state.chatHistory.length - 1] = { role: 'assistant', text: `응답 중 오류가 발생했습니다: ${err.message}` };
         }
         renderChat();
@@ -1630,7 +1631,7 @@
         try {
           if (key) localStorage.setItem('doctor_gemini_api_key', key);
           else localStorage.removeItem('doctor_gemini_api_key');
-        } catch (e) {}
+        } catch (e) { markApiQuota(e);}
         updateApiStatusUI();
         closeModal('settings-modal');
         showToast(key ? 'Gemini API 키가 저장되었습니다. 실제 AI 모드로 동작합니다.' : '시뮬레이션 데모 모드로 전환되었습니다.');
@@ -1638,7 +1639,7 @@
       document.getElementById('btn-clear-api-key').addEventListener('click', () => {
         state.apiKey = '';
         document.getElementById('api-key-input').value = '';
-        try { localStorage.removeItem('doctor_gemini_api_key'); } catch (e) {}
+        try { localStorage.removeItem('doctor_gemini_api_key'); } catch (e) { markApiQuota(e);}
         updateApiStatusUI();
         closeModal('settings-modal');
         showToast('API 키가 삭제되어 데모 모드로 전환되었습니다.');
