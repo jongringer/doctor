@@ -882,8 +882,18 @@ function callGeminiOnce(opts,model){
     if(opts.mime) body.generationConfig.responseMimeType = opts.mime;
     if(opts.schema) body.generationConfig.responseSchema = opts.schema;
   }
-  return fetch(url,{ method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key}, body:JSON.stringify(body) })
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var tid = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 22000) : null;
+  var fOpts = { method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key}, body:JSON.stringify(body) };
+  if(ctrl) fOpts.signal = ctrl.signal;
+  return fetch(url, fOpts)
+    .catch(function(err){
+      if(tid) clearTimeout(tid);
+      if(err && err.name === 'AbortError') throw new Error('응답 시간 초과 [HTTP 504]');
+      throw err;
+    })
     .then(function(res){
+      if(tid) clearTimeout(tid);
       return res.json().catch(function(){ return {}; }).then(function(data){
         if(!res.ok){ var e=new Error(((data && data.error && data.error.message) || ('API 요청 실패'))+' [HTTP '+res.status+']'); e.status=res.status; throw e; }
         var parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
@@ -900,12 +910,15 @@ function callGemini(opts){
   function attempt(){
     var model=models[idx];
     return callGeminiOnce(opts,model).then(function(text){
-      if(idx>0){ if(typeof toast==='function') toast('선택 모델 일시 혼잡으로 이번 요청만 '+model+' 모델로 우회 실행했습니다.'); }
+      if(idx>0){
+        if(typeof hideError==='function') hideError();
+        if(typeof toast==='function') toast('선택 모델 일시 혼잡으로 이번 요청만 '+model+' 모델로 우회 실행했습니다.');
+      }
       return text;
     }).catch(function(err){
       lastErr=err;
       var msg=(err&&err.message)||'';
-      var canFallback=/PERMISSION_DENIED|permission|not found|404|is not supported|RESOURCE_EXHAUSTED|quota|429|HTTP 403|HTTP 404|HTTP 429|HTTP 500|HTTP 502|HTTP 503|HTTP 504|UNAVAILABLE|high demand|overloaded/i.test(msg);
+      var canFallback=/PERMISSION_DENIED|permission|not found|404|is not supported|RESOURCE_EXHAUSTED|quota|429|HTTP 403|HTTP 404|HTTP 429|HTTP 500|HTTP 502|HTTP 503|HTTP 504|UNAVAILABLE|high demand|overloaded|시간 초과/i.test(msg);
       if(canFallback && idx<models.length-1){
         idx++;
         if(typeof showError==='function') showError(models[idx-1]+' 모델이 응답 지연/제한되어 '+models[idx]+' 모델로 자동 전환 시도 중입니다…');
@@ -1558,7 +1571,9 @@ function runAnalysis(){
   apiSummary(text).then(function(summary){
     state.summary=summary; renderSummary();
     setPipeline(true,'2단계 : 감별 진단(DDx) 및 9대 임상 인사이트 추론 중…','2 / 3',70);
-    return Promise.all([apiInsights(summary), apiQuestions(summary)]);
+    return apiInsights(summary).then(function(ins){
+      return apiQuestions(summary).catch(function(){ return []; }).then(function(qs){ return [ins, qs]; });
+    });
   }).then(function(results){
     analysisOk=true;
     state.insights=results[0]; state.suggestions=results[1];
