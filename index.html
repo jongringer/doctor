@@ -76,7 +76,7 @@
       .print-full { width: 100% !important; max-width: 100% !important; grid-column: span 12 / span 12 !important; }
     }
   </style>
-</head>
+<style>@property --diag-a{syntax:"<angle>";initial-value:0deg;inherits:false}@keyframes diagSpin{to{--diag-a:360deg}}#btn-run-diagnosis.diag-running{background:linear-gradient(#facc15,#eab308) padding-box,conic-gradient(from var(--diag-a),#f59e0b,#fff7cc,#f59e0b,#92400e,#f59e0b) border-box!important;border:3px solid transparent!important;color:#713f12!important;animation:diagSpin 1.6s linear infinite;pointer-events:none}#btn-run-diagnosis.diag-done{background:linear-gradient(#16a34a,#15803d)!important;color:#fff!important;border:3px solid transparent!important}</style></head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-teal-100 selection:text-teal-900">
 
   <!-- Hidden reference img so base64 inliner catches the app icon cleanly -->
@@ -1311,6 +1311,7 @@
     }
 
     // ===== Run Diagnosis Flow =====
+    function setDiagBtn(mode){ var b=document.getElementById('btn-run-diagnosis'); if(!b) return; var sp=b.querySelector('span'); b.classList.remove('diag-running','diag-done'); if(mode==='running'){ b.classList.add('diag-running'); if(sp) sp.textContent='진단 중...'; } else if(mode==='done'){ b.classList.add('diag-done'); if(sp) sp.textContent='진단 완료'; } else { if(sp) sp.textContent='AI 다각도 의료 진단 시작'; } }
     async function runDiagnosis() {
       const symptomText = document.getElementById('symptom-text').value.trim();
       if (!symptomText && state.files.length === 0) {
@@ -1329,6 +1330,7 @@
       const loadingBar = document.getElementById('loading-bar');
       const loadingText = document.getElementById('loading-step-text');
 
+      setDiagBtn('running');
       reportContainer.classList.add('hidden');
       loadingPanel.classList.remove('hidden');
       loadingBar.style.width = '25%';
@@ -1354,13 +1356,14 @@
         renderReport(report, metaInfo);
         loadingPanel.classList.add('hidden');
         reportContainer.classList.remove('hidden');
+        setDiagBtn('done');
         showToast(report.isDemo ? '시뮬레이션 진단 리포트가 생성되었습니다.' : 'Gemini AI 정밀 진단이 완료되었습니다.');
       } catch (err) { markApiQuota(err);
         loadingPanel.classList.add('hidden');
         reportContainer.classList.remove('hidden');
         showToast(`API 호출 실패: ${err.message} (시뮬레이션 모드로 대체 분석합니다)`);
         const fallback = buildSimulatedReport(symptomText || '첨부 자료 검토', age, sex, duration, pain, history, state.files);
-        renderReport(fallback, metaInfo + ' (오류 대체)');
+        renderReport(fallback, metaInfo + ' (오류 대체)'); setDiagBtn('done');
       }
     }
 
