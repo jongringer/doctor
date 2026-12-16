@@ -1618,7 +1618,7 @@ function runAnalysis(){
   var analysisOk=false;
   btn.disabled=true;
   btn.classList.remove('done','diag-done'); btn.classList.add('diag-running');
-  btn.innerHTML='<div class="spinner sm"></div>진단 중';
+  btn.innerHTML='<div class="spinner sm"></div>AI 의료 진단 중';
   setPipeline(true,'1단계 : 환자 차트·진단·처방·안내 통합 분석 중…','1 / 2',45);
   apiAnalyzeAll(text).then(function(all){
     analysisOk=true;
