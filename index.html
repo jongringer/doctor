@@ -1417,7 +1417,7 @@
 
       registerDynamicManifest();
       updateApiStatusUI();
-      loadSampleCase('lumbar');
+      document.getElementById('patient-age').value=57;document.getElementById('patient-sex').value='남성';document.getElementById('symptom-duration').value='2~3일';
 
       // Model Selector
       document.getElementById('model-select').addEventListener('change', (e) => {
@@ -1455,7 +1455,7 @@
       });
 
       // Reset form
-      document.getElementById('btn-reset-form').addEventListener('click', () => {
+      (document.getElementById('btn-reset-form')||{addEventListener:function(){}}).addEventListener('click', () => {
         document.getElementById('symptom-text').value = '';
         document.getElementById('patient-history').value = '';
         document.getElementById('char-count').textContent = '0자';
