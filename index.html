@@ -860,7 +860,15 @@ function md(text){
 }
 
 /* ================= Gemini API ================= */
-var FALLBACK_MODELS=['gemini-4-hydrogen','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash'];
+var FALLBACK_MODELS=['gemini-4-hydrogen','gemini-3.5-flash-lite','gemini-3.8-flash'];
+function parseJsonLoose(raw){
+  var s=String(raw||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+  try{ return JSON.parse(s); }catch(e){
+    var m=s.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+    if(m) return JSON.parse(m[1]);
+    throw e;
+  }
+}
 function friendlyError(err,model){
   var m=(err&&err.message)||String(err||'알 수 없는 오류');
   if(/NO_API_KEY/.test(m)) return 'API 키가 없습니다. 오른쪽 위 [API 키 설정]에서 새로 생성한 Gemini API 키를 입력해 주세요.';
@@ -996,8 +1004,9 @@ function apiAnalyzeAll(info){
     'Include:\n'+
     '1) 정제 요약: Korean medical summary using headers ### 주호소, ### 현병력, ### 과거력, ### 복용약, ### 알레르기, ### 영상·첨부 정밀 소견, ### 환자의 주요 질문.\n'+
     '2) 추정 진단 (DDx) -> 치료/처방 -> 수술/시술 판단 -> 환자 최종 안내 -> 체크리스트 -> lifestyle -> 추천 질문 (5 short clinical follow-up questions for the doctor).\n'+
+    'Be concise and fast: 3-4 top DDx, 3-4 bullets per markdown section, 2-4 key drugs/OTC items.\n'+
     'DDx probabilities realistic, ordered highest to lowest. Never state a confirmed diagnosis. For 처방 약물: Korean pharmacy generic products, dose, usage, estimated NHIS price marked 추정. For 일반의약품 (OTC): Korean OTC brand names, usage, estimated retail price marked 추정 (or [] if emergency red flag). For 수술/시술 판단: state clearly if surgery is not needed (수술 불필요/경과관찰). If medical images (X-ray, CT, MRI, ECG, lab) are attached, correlate visual findings directly.\n\nPatient information:\n---\n'+info+'\n---' }].concat(imgParts)})
-    .then(function(raw){ return JSON.parse(raw.trim()); });
+    .then(function(raw){ return parseJsonLoose(raw); });
 }
 function apiQuestions(summary, history){
   var hb = history && history.length ? '\n\n---CONVERSATION HISTORY---\n'+history.map(function(h){ return 'Q: '+h.question+'\nA: '+h.answer; }).join('\n\n') : '';
