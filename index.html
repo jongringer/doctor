@@ -883,7 +883,7 @@ function callGeminiOnce(opts,model){
     if(opts.schema) body.generationConfig.responseSchema = opts.schema;
   }
   var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  var tid = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 22000) : null;
+  var tid = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 60000) : null;
   var fOpts = { method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key}, body:JSON.stringify(body) };
   if(ctrl) fOpts.signal = ctrl.signal;
   return fetch(url, fOpts)
@@ -940,6 +940,8 @@ function testConnection(){
 }
 var MD_RULE = "콘텐츠는 반드시 간결한 요약식 마크다운 형식을 따르세요: 1) 한국어 마크다운 헤더(### 헤더) 사용. 2) 모든 목록 항목은 '- ' 불릿 포인트로 줄바꿈 처리. 3) 중요 임상 용어는 **굵게** 처리. 4) 콜론 앞뒤 공백 추가 (예: '항목 : 내용'). 진단을 확정하는 표현은 피하고 추정·가능성으로 서술하세요.";
 var SCHEMA = { type:'OBJECT', properties:{
+  '정제 요약':{type:'STRING',description:'환자 차트와 첨부파일을 전문적으로 구조화한 한국어 마크다운 요약. ### 주호소, ### 현병력, ### 과거력, ### 복용약, ### 알레르기, ### 영상·첨부 정밀 소견, ### 환자의 주요 질문 헤더 사용. '+MD_RULE},
+  '추천 질문':{type:'ARRAY',items:{type:'STRING'},description:'의사가 AI에게 이어서 물어볼 만한 짧은 핵심 임상 질문 5개 (한국어)'},
   '추정 진단 (DDx)':{ type:'ARRAY', items:{ type:'OBJECT', properties:{
       diagnosis:{type:'STRING',description:'영문 진단명 (필요 시 괄호로 한글 병기)'},
       probability:{type:'NUMBER',description:'추정 확률 (0~100 정수)'},
@@ -987,17 +989,14 @@ function getAttachmentImageParts(){
     return { inlineData: { mimeType: a.mimeType || 'image/jpeg', data: a.base64 } };
   });
 }
-function apiSummary(info){
-  var imgParts = getAttachmentImageParts();
-  return callGemini({ parts:[{ text:
-    'You are Dr. Ringer, an elite AI clinical decision support system. Refine the user-provided patient information into a professional medical summary.\n'+
-    'Rules: 1. Write in Korean; English ONLY for specific medical terms. 2. Concise bullet style using \'- \'. 3. Bold key signs/symptoms/time (**text**). '+
-    '4. If the input includes attachment-extracted text (첨부파일), integrate it with the symptom history and note key findings from attachments. 5. If medical images (X-ray, CT, MRI, ECG, lab sheet, etc.) are attached, inspect the images directly and describe key radiological/clinical findings under ### 영상·첨부 정밀 소견. Use ONLY these headers: ### 주호소, ### 현병력, ### 과거력, ### 복용약, ### 알레르기, ### 영상·첨부 정밀 소견, ### 환자의 주요 질문. 6. Spaces around colons (항목명 : 내용).\n\nPatient information:\n---\n'+info+'\n---' }].concat(imgParts)});
-}
-function apiInsights(summary){
+function apiAnalyzeAll(info){
   var imgParts = getAttachmentImageParts();
   return callGemini({ mime:'application/json', schema:SCHEMA, parts:[{ text:
-    'You are Dr. Ringer, an elite AI clinical decision support system for licensed physicians. Based on the AI Refined Summary (which integrates symptom history and any attachment contents), generate a comprehensive clinical analysis in this order: diagnosis (DDx) -> prescription -> surgery/procedure decision -> final patient guidance. Single valid JSON object adhering strictly to the schema. DDx probabilities realistic, ordered highest to lowest. Never state a confirmed diagnosis. For 처방 약물: list drugs sold in Korean pharmacies, preferring Korean generic products; give ingredient, generic product example, dose, usage, and estimated price with unit (per tablet or 30 days) based on Korean NHIS reimbursement prices; mark every unverified price as 추정 in both price and priceNote. For 일반의약품 (OTC): list over-the-counter medicines sold in Korean pharmacies without a prescription that can relieve the patient symptoms, with representative Korean OTC brand names, target symptoms, usage, estimated retail price (marked 추정), and cautions; if self-medication is unsafe due to an emergency red flag (e.g. suspected ACS), return an empty array []. For 수술/시술 판단: state clearly if surgery is not needed (수술 불필요/경과관찰). For 환자 최종 안내 and 체크리스트: plain Korean a patient can follow. For lifestyle: disease-specific good foods, foods to avoid, and habit/behavior cautions in Korean. If medical images (X-ray, CT, MRI, ECG, lab) are attached, correlate the visual findings directly with your differential diagnosis, workup, and treatment plan.\n\n---AI REFINED SUMMARY---\n'+summary+'\n---' }].concat(imgParts)})
+    'You are Dr. Ringer, an elite AI clinical decision support system for licensed physicians. Analyze the patient information (and any attached medical images) and produce a SINGLE valid JSON object adhering strictly to the schema.\n'+
+    'Include:\n'+
+    '1) 정제 요약: Korean medical summary using headers ### 주호소, ### 현병력, ### 과거력, ### 복용약, ### 알레르기, ### 영상·첨부 정밀 소견, ### 환자의 주요 질문.\n'+
+    '2) 추정 진단 (DDx) -> 치료/처방 -> 수술/시술 판단 -> 환자 최종 안내 -> 체크리스트 -> lifestyle -> 추천 질문 (5 short clinical follow-up questions for the doctor).\n'+
+    'DDx probabilities realistic, ordered highest to lowest. Never state a confirmed diagnosis. For 처방 약물: Korean pharmacy generic products, dose, usage, estimated NHIS price marked 추정. For 일반의약품 (OTC): Korean OTC brand names, usage, estimated retail price marked 추정 (or [] if emergency red flag). For 수술/시술 판단: state clearly if surgery is not needed (수술 불필요/경과관찰). If medical images (X-ray, CT, MRI, ECG, lab) are attached, correlate visual findings directly.\n\nPatient information:\n---\n'+info+'\n---' }].concat(imgParts)})
     .then(function(raw){ return JSON.parse(raw.trim()); });
 }
 function apiQuestions(summary, history){
@@ -1567,18 +1566,14 @@ function runAnalysis(){
   btn.disabled=true;
   btn.classList.remove('done');
   btn.innerHTML='<div class="spinner sm"></div>임상분석중';
-  setPipeline(true,'1단계 : 환자 차트 구조화 및 정제 요약 생성 중…','1 / 3',32);
-  apiSummary(text).then(function(summary){
-    state.summary=summary; renderSummary();
-    setPipeline(true,'2단계 : 감별 진단(DDx) 및 9대 임상 인사이트 추론 중…','2 / 3',70);
-    return apiInsights(summary).then(function(ins){
-      return apiQuestions(summary).catch(function(){ return []; }).then(function(qs){ return [ins, qs]; });
-    });
-  }).then(function(results){
+  setPipeline(true,'1단계 : 환자 차트·진단·처방·안내 통합 분석 중…','1 / 2',45);
+  apiAnalyzeAll(text).then(function(all){
     analysisOk=true;
-    state.insights=results[0]; state.suggestions=results[1];
-    setPipeline(true,'3단계 : 임상 리포트 구성 완료','3 / 3',100);
-    renderInsights(); renderQA();
+    state.summary=all['정제 요약']||'';
+    state.insights=all;
+    state.suggestions=Array.isArray(all['추천 질문'])&&all['추천 질문'].length ? all['추천 질문'] : ['1차 치료제 금기사항은?','가장 치명적인 감별 진단은?','신기능 저하 시 약물 용량 조절은?','환자에게 설명할 핵심 경고 증상은?','추적 검사 권장 시기는?'];
+    setPipeline(true,'2단계 : 임상 리포트 구성 완료','2 / 2',100);
+    renderSummary(); renderInsights(); renderQA();
     autoSaveCase(true);
     toast('임상 분석이 완료되어 환자 기록이 자동 저장되었습니다.');
     switchTab('insights');
