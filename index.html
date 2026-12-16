@@ -425,8 +425,6 @@ html.dark .model-tag{background:rgba(59,130,246,.22);color:#93C5FD;border-color:
       <option value="gemini-4-hydrogen">gemini-4-hydrogen (최신 균형 · 2.2초 · 무료 가능)</option>
       <option value="gemini-3.8-flash">gemini-3.8-flash (고정밀 · 다소 느림)</option>
       <option value="gemini-3.6-flash">gemini-3.6-flash (백업 모델)</option>
-      <option value="gemini-4-carbon">gemini-4-carbon (플래그십 · 유료 API)</option>
-      <option value="gemini-4-neon">gemini-4-neon (최신 · 유료 API)</option>
     </select>
     <div class="gate-err" id="gate-err"></div>
     <button class="gate-btn" id="gate-submit" type="button">확인 및 입장</button>
@@ -502,6 +500,7 @@ html.dark .model-tag{background:rgba(59,130,246,.22);color:#93C5FD;border-color:
             </div>
           </div>
           <div class="attach-strip hidden" id="attach-strip"></div>
+          <label style="display:flex;align-items:center;gap:8px;margin:10px 2px;font-weight:700;font-size:14px;cursor:pointer"><input type="checkbox" id="important-case" style="width:18px;height:18px"> 중요 케이스 — 고정밀 3.8-flash로 분석 (무료 하루 20건)</label>
           <div class="action-row">
             <button class="btn-analyze" id="btn-analyze" type="button"></button>
             <button class="btn-save" id="btn-save" type="button"></button>
@@ -628,9 +627,6 @@ html.dark .model-tag{background:rgba(59,130,246,.22);color:#93C5FD;border-color:
           <option value="gemini-4-hydrogen">gemini-4-hydrogen (최신 모델 · 무료 등급 가능 · 혼잡 시 자동 우회)</option>
           <option value="gemini-3.6-flash">gemini-3.6-flash (안정적 백업 · 무료 등급 가능)</option>
           <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (기본 · 무료 하루 500건 · 권장)</option>
-          <option value="gemini-4-carbon">gemini-4-carbon (최신 플래그십 · 유료 API 결제 연결 필요)</option>
-          <option value="gemini-4-neon">gemini-4-neon (최신 모델 · 유료 API 결제 연결 필요)</option>
-          <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (프리뷰 · 유료 API 결제 연결 필요)</option>
         </select>
       </div>
       <div class="field">
@@ -1088,7 +1084,8 @@ function getAttachmentImageParts(){
 }
 function apiAnalyzeAll(info){
   var imgParts = getAttachmentImageParts();
-  return callGemini({ mime:'application/json', schema:SCHEMA, parts:[{ text:
+  var imp=document.getElementById('important-case');
+  return callGemini({ model:(imp&&imp.checked)?'gemini-3.8-flash':undefined, mime:'application/json', schema:SCHEMA, parts:[{ text:
     'You are Dr. Ringer, an elite AI clinical decision support system for licensed physicians. Analyze the patient information (and any attached medical images) and produce a SINGLE valid JSON object adhering strictly to the schema.\n'+
     'Include:\n'+
     '1) 정제 요약: Korean medical summary using headers ### 주호소, ### 현병력, ### 과거력, ### 복용약, ### 알레르기, ### 영상·첨부 정밀 소견, ### 환자의 주요 질문.\n'+
