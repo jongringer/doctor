@@ -609,7 +609,7 @@ html.dark .model-tag{background:rgba(59,130,246,.22);color:#93C5FD;border-color:
   <div class="modal" role="dialog" aria-label="Gemini API 연결 설정">
     <div class="modal-head">
       <span class="chip-ic c-yellow" data-ic="key"></span>
-      <h3>Gemini API 연결 설정</h3>
+      <h3>API 연결 설정 (Gemini + 무료 폴백)</h3>
       <button class="icon-btn" type="button" data-close="modal-api" aria-label="닫기"></button>
     </div>
     <form id="api-form">
@@ -632,6 +632,16 @@ html.dark .model-tag{background:rgba(59,130,246,.22);color:#93C5FD;border-color:
           <option value="gemini-4-neon">gemini-4-neon (최신 모델 · 유료 API 결제 연결 필요)</option>
           <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (프리뷰 · 유료 API 결제 연결 필요)</option>
         </select>
+      </div>
+      <div class="field">
+        <label for="groq-key">Groq API Key (무료 폴백 1순위 · 선택)</label>
+        <input id="groq-key" type="password" autocomplete="off" placeholder="gsk_… 형태 (console.groq.com에서 무료 발급)" style="width:100%;box-sizing:border-box">
+        <p class="hint">Gemini 한도에 걸리면 자동으로 Groq 무료 모델로 우회합니다. 키가 없으면 건너뜁니다.</p>
+      </div>
+      <div class="field">
+        <label for="openrouter-key">OpenRouter API Key (무료 폴백 2순위 · 선택)</label>
+        <input id="openrouter-key" type="password" autocomplete="off" placeholder="sk-or-… 형태 (openrouter.ai에서 무료 발급)" style="width:100%;box-sizing:border-box">
+        <p class="hint">Groq까지 막히면 OpenRouter 무료(:free) 모델로 우회합니다. 키가 없으면 건너뜁니다.</p>
       </div>
       <div id="api-test-result" class="hint" role="status" aria-live="polite" style="border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--yellow);color:var(--yellow-ink);font-weight:700">아직 연결 테스트 전입니다. 키를 넣고 [연결 테스트]를 누르면 키 유효성과 모델 권한을 바로 확인합니다.</div>
       <div class="modal-actions">
@@ -749,13 +759,13 @@ function ic(name, cls){
 }
 
 /* ================= 상태 / 저장소 ================= */
-var KEYS = { apiKey:'dr_ringer_api_key', model:'dr_ringer_model', theme:'dr_ringer_theme', history:'dr_ringer_cases', active:'dr_ringer_active_case' };
+var KEYS = { apiKey:'dr_ringer_api_key', groqKey:'dr_ringer_groq_key', openrouterKey:'dr_ringer_openrouter_key', model:'dr_ringer_model', theme:'dr_ringer_theme', history:'dr_ringer_cases', active:'dr_ringer_active_case' };
 function sget(k,f){ try{ var v=localStorage.getItem(k); return v===null?(f||''):v; }catch(e){ return f||''; } }
 function sset(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function sdel(k){ try{ localStorage.removeItem(k); }catch(e){} }
 
 var state = {
-  apiKey: sget(KEYS.apiKey), model: (function(m){ return (m==='gemini-2.5-flash'||m==='gemini-2.5-pro'||m==='gemini-4-argon') ? 'gemini-3.8-flash' : m; })(sget(KEYS.model,'gemini-3.8-flash')),
+  apiKey: sget(KEYS.apiKey), groqKey: sget(KEYS.groqKey), openrouterKey: sget(KEYS.openrouterKey), model: (function(m){ return (m==='gemini-2.5-flash'||m==='gemini-2.5-pro'||m==='gemini-4-argon') ? 'gemini-3.8-flash' : m; })(sget(KEYS.model,'gemini-3.8-flash')),
   patientId:'', patientName:'', currentCaseId:'',
   patientInfo:'', summary:'', insights:null, qa:[], suggestions:[],
   isDemo:false, loading:false, qaLoading:false, saved:[], step:1, attachments:[], checked:{}
@@ -860,15 +870,7 @@ function md(text){
 }
 
 /* ================= Gemini API ================= */
-var FALLBACK_MODELS=['gemini-4-hydrogen','gemini-3.5-flash-lite','gemini-3.8-flash'];
-function parseJsonLoose(raw){
-  var s=String(raw||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
-  try{ return JSON.parse(s); }catch(e){
-    var m=s.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
-    if(m) return JSON.parse(m[1]);
-    throw e;
-  }
-}
+var FALLBACK_MODELS=['gemini-4-hydrogen','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash'];
 function friendlyError(err,model){
   var m=(err&&err.message)||String(err||'알 수 없는 오류');
   if(/NO_API_KEY/.test(m)) return 'API 키가 없습니다. 오른쪽 위 [API 키 설정]에서 새로 생성한 Gemini API 키를 입력해 주세요.';
@@ -911,6 +913,93 @@ function callGeminiOnce(opts,model){
       });
     });
 }
+
+/* ================= 무료 제공사 폴백 (Groq → OpenRouter) ================= */
+function partsToOpenAI(parts){
+  var content=[];
+  (parts||[]).forEach(function(p){
+    if(p.text) content.push({type:'text',text:p.text});
+    else if(p.inlineData && p.inlineData.data){
+      content.push({type:'image_url',image_url:{url:'data:'+(p.inlineData.mimeType||'image/jpeg')+';base64,'+p.inlineData.data}});
+    }
+  });
+  return content;
+}
+function hasImage(parts){ return (parts||[]).some(function(p){ return p.inlineData && p.inlineData.data; }); }
+function stripJsonFence(t){
+  t=String(t||'').trim();
+  t=t.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+  var a=t.indexOf('{'), b=t.indexOf('[');
+  var start=(a<0)?b:((b<0)?a:Math.min(a,b));
+  if(start>0) t=t.slice(start);
+  return t;
+}
+function callOpenAICompat(opts, cfg){
+  var content=partsToOpenAI(opts.parts);
+  var wantJson=!!(opts.mime==='application/json' || opts.schema);
+  if(wantJson){
+    var schemaText=opts.schema?('\n\n아래 JSON 스키마를 정확히 따르는 JSON만 출력하세요. 설명·코드펜스 금지.\n스키마: '+JSON.stringify(opts.schema)):'\n\nJSON만 출력하세요. 설명·코드펜스 금지.';
+    var lastText=null;
+    for(var i=content.length-1;i>=0;i--){ if(content[i].type==='text'){ lastText=content[i]; break; } }
+    if(lastText) lastText.text+=schemaText; else content.push({type:'text',text:schemaText});
+  }
+  var models=cfg.models(hasImage(opts.parts));
+  var idx=0,lastErr=null;
+  function attempt(){
+    var model=models[idx];
+    var body={model:model,messages:[{role:'user',content:content}]};
+    if(wantJson && opts.schema && opts.schema.type==='OBJECT') body.response_format={type:'json_object'};
+    var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var tid=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},90000):null;
+    var headers={'Content-Type':'application/json','Authorization':'Bearer '+cfg.key};
+    if(cfg.extraHeaders) for(var k in cfg.extraHeaders) headers[k]=cfg.extraHeaders[k];
+    var fOpts={method:'POST',headers:headers,body:JSON.stringify(body)};
+    if(ctrl) fOpts.signal=ctrl.signal;
+    return fetch(cfg.url,fOpts).then(function(res){
+      if(tid) clearTimeout(tid);
+      return res.json().catch(function(){return {};}).then(function(data){
+        if(!res.ok){ var e=new Error(cfg.name+' 요청 실패: '+((data&&data.error&&(data.error.message||data.error))||('HTTP '+res.status))+' [HTTP '+res.status+']'); e.status=res.status; throw e; }
+        var text=data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+        if(!text) throw new Error(cfg.name+' 응답이 비어 있습니다.');
+        return {text:wantJson?stripJsonFence(text):text, provider:cfg.name, model:model};
+      });
+    }).catch(function(err){
+      if(tid) clearTimeout(tid);
+      lastErr=err;
+      if(idx<models.length-1){ idx++; return attempt(); }
+      throw lastErr;
+    });
+  }
+  return attempt();
+}
+function callFreeFallback(opts, geminiErr){
+  var providers=[];
+  if(state.groqKey && state.groqKey.trim()) providers.push({
+    name:'Groq', key:state.groqKey.trim(), url:'https://api.groq.com/openai/v1/chat/completions',
+    models:function(img){ return img?['meta-llama/llama-4-scout-17b-16e-instruct']:['llama-3.3-70b-versatile','llama-3.1-8b-instant']; }
+  });
+  if(state.openrouterKey && state.openrouterKey.trim()) providers.push({
+    name:'OpenRouter', key:state.openrouterKey.trim(), url:'https://openrouter.ai/api/v1/chat/completions',
+    extraHeaders:{'HTTP-Referer':location.origin,'X-Title':'Dr. Ringer'},
+    models:function(img){ return img?['google/gemma-3-27b-it:free','meta-llama/llama-3.2-11b-vision-instruct:free']:['meta-llama/llama-3.3-70b-instruct:free','google/gemma-3-27b-it:free']; }
+  });
+  if(!providers.length) return Promise.reject(geminiErr);
+  var idx=0,lastErr=geminiErr;
+  function attempt(){
+    var cfg=providers[idx];
+    if(typeof showError==='function') showError('Gemini 한도/오류로 무료 제공사 '+cfg.name+'(으)로 자동 우회 중입니다…');
+    return callOpenAICompat(opts,cfg).then(function(r){
+      if(typeof hideError==='function') hideError();
+      if(typeof toast==='function') toast('무료 폴백 '+r.provider+' ('+r.model+')로 처리했습니다.');
+      return r.text;
+    }).catch(function(err){
+      lastErr=err;
+      if(idx<providers.length-1){ idx++; return attempt(); }
+      throw new Error('Gemini와 무료 폴백 모두 실패했습니다. 마지막 오류: '+((lastErr&&lastErr.message)||lastErr));
+    });
+  }
+  return attempt();
+}
 function callGemini(opts){
   var first=opts.model||state.model||'gemini-3.8-flash';
   var models=[first].concat(FALLBACK_MODELS.filter(function(m){return m!==first;}));
@@ -932,7 +1021,7 @@ function callGemini(opts){
         if(typeof showError==='function') showError(models[idx-1]+' 모델이 응답 지연/제한되어 '+models[idx]+' 모델로 자동 전환 시도 중입니다…');
         return new Promise(function(r){ setTimeout(r, 600); }).then(attempt);
       }
-      throw new Error(friendlyError(lastErr,model));
+      return callFreeFallback(opts, new Error(friendlyError(lastErr,model)));
     });
   }
   return attempt();
@@ -1004,9 +1093,8 @@ function apiAnalyzeAll(info){
     'Include:\n'+
     '1) 정제 요약: Korean medical summary using headers ### 주호소, ### 현병력, ### 과거력, ### 복용약, ### 알레르기, ### 영상·첨부 정밀 소견, ### 환자의 주요 질문.\n'+
     '2) 추정 진단 (DDx) -> 치료/처방 -> 수술/시술 판단 -> 환자 최종 안내 -> 체크리스트 -> lifestyle -> 추천 질문 (5 short clinical follow-up questions for the doctor).\n'+
-    'Be concise and fast: 3-4 top DDx, 3-4 bullets per markdown section, 2-4 key drugs/OTC items.\n'+
     'DDx probabilities realistic, ordered highest to lowest. Never state a confirmed diagnosis. For 처방 약물: Korean pharmacy generic products, dose, usage, estimated NHIS price marked 추정. For 일반의약품 (OTC): Korean OTC brand names, usage, estimated retail price marked 추정 (or [] if emergency red flag). For 수술/시술 판단: state clearly if surgery is not needed (수술 불필요/경과관찰). If medical images (X-ray, CT, MRI, ECG, lab) are attached, correlate visual findings directly.\n\nPatient information:\n---\n'+info+'\n---' }].concat(imgParts)})
-    .then(function(raw){ return parseJsonLoose(raw); });
+    .then(function(raw){ return JSON.parse(raw.trim()); });
 }
 function apiQuestions(summary, history){
   var hb = history && history.length ? '\n\n---CONVERSATION HISTORY---\n'+history.map(function(h){ return 'Q: '+h.question+'\nA: '+h.answer; }).join('\n\n') : '';
@@ -1053,7 +1141,7 @@ function copyText(text, msg){
   else fallback();
 }
 function openModal(id){
-  if(id==='modal-api'){ $('api-key').value=state.apiKey; $('model-select').value=state.model||'gemini-3.8-flash'; if(!$('model-select').value){ $('model-select').value='gemini-3.8-flash'; state.model='gemini-3.8-flash'; } }
+  if(id==='modal-api'){ $('api-key').value=state.apiKey; $('groq-key').value=state.groqKey||''; $('openrouter-key').value=state.openrouterKey||''; $('model-select').value=state.model||'gemini-3.8-flash'; if(!$('model-select').value){ $('model-select').value='gemini-3.8-flash'; state.model='gemini-3.8-flash'; } }
   if(id==='modal-samples') renderSamples();
   if(id==='modal-history') renderHistory();
   if(id==='modal-attach') renderAttachList();
@@ -2008,21 +2096,22 @@ document.addEventListener('DOMContentLoaded', function(){
     e.preventDefault(); ask($('qa-input').value);
   });
 
+  function saveFreeKeys(){ state.groqKey=$('groq-key').value.trim(); state.openrouterKey=$('openrouter-key').value.trim(); sset(KEYS.groqKey,state.groqKey); sset(KEYS.openrouterKey,state.openrouterKey); }
   $('api-form').addEventListener('submit',function(e){
     e.preventDefault();
     state.apiKey=$('api-key').value.trim();
     state.model=$('model-select').value;
-    sset(KEYS.apiKey,state.apiKey); sset(KEYS.model,state.model);
+    sset(KEYS.apiKey,state.apiKey); sset(KEYS.model,state.model); saveFreeKeys();
     updateApiUI(); hideError();
     if(!state.apiKey){ closeModal('modal-api'); toast('API 키가 비워져 데모 모드로 전환되었습니다.'); return; }
     testConnection().then(function(ok){ if(ok) closeModal('modal-api'); });
   });
   $('btn-test-key').addEventListener('click',function(){
     state.apiKey=$('api-key').value.trim(); state.model=$('model-select').value;
-    sset(KEYS.apiKey,state.apiKey); sset(KEYS.model,state.model); updateApiUI(); testConnection();
+    sset(KEYS.apiKey,state.apiKey); sset(KEYS.model,state.model); saveFreeKeys(); updateApiUI(); testConnection();
   });
   $('btn-clear-key').addEventListener('click',function(){
-    state.apiKey=''; sdel(KEYS.apiKey); $('api-key').value='';
+    state.apiKey=''; state.groqKey=''; state.openrouterKey=''; sdel(KEYS.apiKey); sdel(KEYS.groqKey); sdel(KEYS.openrouterKey); $('api-key').value=''; $('groq-key').value=''; $('openrouter-key').value='';
     updateApiUI(); toast('저장된 API 키가 삭제되었습니다.');
   });
   $('btn-eye').addEventListener('click',function(){
