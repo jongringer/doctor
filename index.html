@@ -624,10 +624,10 @@ html.dark .model-tag{background:rgba(59,130,246,.22);color:#93C5FD;border-color:
       <div class="field">
         <label for="model-select">추론 모델 선택</label>
         <select id="model-select">
-          <option value="gemini-3.8-flash">gemini-3.8-flash (안정적 · 무료/유료 모두 가능 · 권장)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (고정밀 · 무료 하루 20건)</option>
           <option value="gemini-4-hydrogen">gemini-4-hydrogen (최신 모델 · 무료 등급 가능 · 혼잡 시 자동 우회)</option>
           <option value="gemini-3.6-flash">gemini-3.6-flash (안정적 백업 · 무료 등급 가능)</option>
-          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (경량 백업 · 무료 등급 가능)</option>
+          <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (기본 · 무료 하루 500건 · 권장)</option>
           <option value="gemini-4-carbon">gemini-4-carbon (최신 플래그십 · 유료 API 결제 연결 필요)</option>
           <option value="gemini-4-neon">gemini-4-neon (최신 모델 · 유료 API 결제 연결 필요)</option>
           <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (프리뷰 · 유료 API 결제 연결 필요)</option>
@@ -765,7 +765,7 @@ function sset(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function sdel(k){ try{ localStorage.removeItem(k); }catch(e){} }
 
 var state = {
-  apiKey: sget(KEYS.apiKey), groqKey: sget(KEYS.groqKey), openrouterKey: sget(KEYS.openrouterKey), model: (function(m){ return (m==='gemini-2.5-flash'||m==='gemini-2.5-pro'||m==='gemini-4-argon') ? 'gemini-3.8-flash' : m; })(sget(KEYS.model,'gemini-3.8-flash')),
+  apiKey: sget(KEYS.apiKey), groqKey: sget(KEYS.groqKey), openrouterKey: sget(KEYS.openrouterKey), model: (function(m){ return (m==='gemini-2.5-flash'||m==='gemini-2.5-pro'||m==='gemini-4-argon') ? 'gemini-3.5-flash-lite' : m; })(sget(KEYS.model,'gemini-3.5-flash-lite')),
   patientId:'', patientName:'', currentCaseId:'',
   patientInfo:'', summary:'', insights:null, qa:[], suggestions:[],
   isDemo:false, loading:false, qaLoading:false, saved:[], step:1, attachments:[], checked:{}
@@ -1001,7 +1001,7 @@ function callFreeFallback(opts, geminiErr){
   return attempt();
 }
 function callGemini(opts){
-  var first=opts.model||state.model||'gemini-3.8-flash';
+  var first=opts.model||state.model||'gemini-3.5-flash-lite';
   var models=[first].concat(FALLBACK_MODELS.filter(function(m){return m!==first;}));
   var idx=0,lastErr=null;
   function attempt(){
@@ -1141,7 +1141,7 @@ function copyText(text, msg){
   else fallback();
 }
 function openModal(id){
-  if(id==='modal-api'){ $('api-key').value=state.apiKey; $('groq-key').value=state.groqKey||''; $('openrouter-key').value=state.openrouterKey||''; $('model-select').value=state.model||'gemini-3.8-flash'; if(!$('model-select').value){ $('model-select').value='gemini-3.8-flash'; state.model='gemini-3.8-flash'; } }
+  if(id==='modal-api'){ $('api-key').value=state.apiKey; $('groq-key').value=state.groqKey||''; $('openrouter-key').value=state.openrouterKey||''; $('model-select').value=state.model||'gemini-3.5-flash-lite'; if(!$('model-select').value){ $('model-select').value='gemini-3.5-flash-lite'; state.model='gemini-3.5-flash-lite'; } }
   if(id==='modal-samples') renderSamples();
   if(id==='modal-history') renderHistory();
   if(id==='modal-attach') renderAttachList();
