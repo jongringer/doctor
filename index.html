@@ -422,8 +422,6 @@ html.dark .pill.connected{background:#0F4C46;color:#5EEAD4}
 
 <header class="topbar">
   <div class="topbar-in">
-    <a id="backToAssist" href="https://assist.jongkbs.workers.dev/" style="display:none;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;border:1px solid #d5dfe3;background:#fff;color:#0f766e;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap">‹ 비서실</a>
-    <script>try{if(new URLSearchParams(location.search).get('from')==='assist')document.getElementById('backToAssist').style.display='inline-flex';}catch(e){}</script>
     <div class="brand">
       <span class="brand-badge" id="brand-ic"></span>
       <h1>Dr. Ringer의 의료 진단 보조</h1>
@@ -1753,11 +1751,11 @@ function saveCase(){ autoSaveCase(false); }
 function resetPatient(){
   hideError();
   state.currentCaseId=''; state.patientId=''; state.patientName='';
-  state.patientInfo=''; state.summary=''; state.insights=null;
+  state.patientInfo='57세 남성, 증상 지속 2~3일\n'; state.summary=''; state.insights=null;
   state.qa=[]; state.suggestions=[]; state.isDemo=false; state.checked={}; state.attachments=[];
   if($('patient-id')) $('patient-id').value='';
   if($('patient-name')) $('patient-name').value='';
-  $('patient-input').value='';
+  $('patient-input').value=state.patientInfo;
   if($('attach-memo')) $('attach-memo').value='';
   sdel(KEYS.active);
   updatePatientMatchBanner();
